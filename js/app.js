@@ -1670,6 +1670,7 @@ async function isSupportedUploadFile(file) {
     extension === "csv"
     || extension === "tsv"
     || extension === "json"
+    || extension === "jsonl"
     || (sqliteSupport && sqliteSupport.isSqliteExtension(extension))
     || isXlsxExtension(extension)
   ) {
@@ -1896,7 +1897,9 @@ async function parseCurrentFile() {
     return;
   }
 
-  if (extension === "json" || state.fileType.includes("json")) {
+  if (extension === "jsonl") {
+    parseJsonLines(state.fileText);
+  } else if (extension === "json" || state.fileType.includes("json")) {
     parseJson(state.fileText);
   } else {
     parseCsv(state.fileText);
@@ -3623,7 +3626,13 @@ function parseCsvMatrix(text) {
 }
 
 function parseJson(text) {
-  const data = JSON.parse(text);
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    parseJsonLines(text);
+    return;
+  }
   const rows = Array.isArray(data) ? data : Array.isArray(data.rows) ? data.rows : null;
 
   if (!rows) {
@@ -3639,6 +3648,31 @@ function parseJson(text) {
     parseJsonArrayRows(rows);
     return;
   }
+
+  const headers = deriveHeadersFromObjectRows(rows);
+  const normalizedRows = rows.map((row) => normalizeObjectRow(row, headers));
+  hydrateState(headers, normalizedRows);
+}
+
+function parseJsonLines(text) {
+  const rows = [];
+  String(text).split(/\r?\n/).forEach((line, index) => {
+    if (!line.trim()) {
+      return;
+    }
+
+    let row;
+    try {
+      row = JSON.parse(line);
+    } catch {
+      throw new Error(`Invalid JSON on line ${index + 1}.`);
+    }
+
+    if (!row || typeof row !== "object" || Array.isArray(row)) {
+      throw new Error(`Expected a JSON object on line ${index + 1}.`);
+    }
+    rows.push(row);
+  });
 
   const headers = deriveHeadersFromObjectRows(rows);
   const normalizedRows = rows.map((row) => normalizeObjectRow(row, headers));
