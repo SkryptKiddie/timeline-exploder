@@ -12,6 +12,26 @@ body[data-theme="cyberpunk"] {
   --status-warn: #ffbf6d;
   --help-header-bg: #1a0f16;
   --help-header-text: #ffeaf0;
+  --theme-surface: var(--win-bg);
+  --theme-surface-alt: var(--win-panel);
+  --theme-surface-strong: #1b0b11;
+  --theme-outline: var(--win-border);
+  --theme-outline-strong: var(--win-border-dark);
+  --theme-divider: rgba(255, 43, 91, 0.32);
+  --theme-text: var(--win-text);
+  --theme-muted: var(--win-muted);
+  --theme-selection: var(--win-select);
+  --theme-primary: #00d1ff;
+  --theme-primary-strong: #00a7cc;
+  --theme-on-primary: #090409;
+  --theme-overlay: rgba(6, 2, 5, 0.78);
+  --theme-elevation-1: 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 8px rgba(0, 0, 0, 0.5);
+  --theme-elevation-2: 0 18px 42px rgba(0, 0, 0, 0.68);
+  --theme-status-ok: var(--status-ok);
+  --theme-status-warn: var(--status-warn);
+  --theme-help-header-bg: var(--help-header-bg);
+  --theme-help-header-text: var(--help-header-text);
+  color-scheme: dark;
 }
 
 body[data-theme="cyberpunk"],
@@ -381,7 +401,15 @@ body[data-theme="cyberpunk"] .help-panel-header {
 }
 
 body[data-theme="cyberpunk"] .help-close-btn {
-  color: #ff7c99;
+  border-color: rgba(255, 43, 91, 0.8);
+  background: #1d0d13;
+  color: #00d1ff;
+}
+
+body[data-theme="cyberpunk"] .help-close-btn:hover {
+  border-color: #00d1ff;
+  background: #32101b;
+  color: #f6d54f;
 }
 
 body[data-theme="cyberpunk"] .cell-overlay-value,

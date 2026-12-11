@@ -618,17 +618,23 @@ body {
 .help-close-btn {
   width: 28px;
   height: 28px;
-  border: 1px solid #d8a0a9;
-  background: #f9d7dc;
-  color: #7f1d2d;
+  border: 1px solid var(--theme-outline-strong);
+  background: var(--theme-surface-strong);
+  color: var(--theme-primary);
   font: inherit;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
 }
 
+body:not([data-theme="windows-xp"]) .help-close-btn::before {
+  content: "\00D7";
+  display: block;
+}
+
 .help-close-btn:hover {
-  background: #f4c3cb;
+  background: var(--theme-selection);
+  color: var(--theme-primary-strong);
 }
 
 .help-panel-body {
