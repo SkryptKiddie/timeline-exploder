@@ -1901,6 +1901,8 @@ async function parseCurrentFile() {
     parseJsonLines(state.fileText);
   } else if (extension === "json" || state.fileType.includes("json")) {
     parseJson(state.fileText);
+  } else if (extension === "tsv" || state.fileType.includes("tab-separated-values")) {
+    parseTsv(state.fileText);
   } else {
     parseCsv(state.fileText);
   }
@@ -3563,7 +3565,15 @@ function persistRowNumberVisibilityPreference(isVisible) {
 }
 
 function parseCsv(text) {
-  const matrix = parseCsvMatrix(text);
+  parseDelimitedText(text, ",");
+}
+
+function parseTsv(text) {
+  parseDelimitedText(text, "\t");
+}
+
+function parseDelimitedText(text, delimiter) {
+  const matrix = parseDelimitedMatrix(text, delimiter);
   const width = matrix.reduce((max, row) => Math.max(max, Array.isArray(row) ? row.length : 0), 0);
   const headerRow = state.firstRowIsHeader ? matrix.shift() || [] : [];
   const headers = Array.from(
@@ -3575,11 +3585,20 @@ function parseCsv(text) {
 }
 
 function parseCsvMatrix(text) {
+  return parseDelimitedMatrix(text, ",");
+}
+
+function parseTsvMatrix(text) {
+  return parseDelimitedMatrix(text, "\t");
+}
+
+function parseDelimitedMatrix(text, delimiter) {
   if (typeof Papa !== "undefined") {
     const parsed = Papa.parse(text, {
       header: false,
       skipEmptyLines: "greedy",
-      dynamicTyping: false
+      dynamicTyping: false,
+      delimiter
     });
     return parsed.data || [];
   }
@@ -3600,7 +3619,7 @@ function parseCsvMatrix(text) {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (!inQuotes && character === ",") {
+    } else if (!inQuotes && character === delimiter) {
       row.push(value);
       value = "";
     } else if (!inQuotes && (character === "\n" || character === "\r")) {

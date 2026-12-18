@@ -359,6 +359,18 @@ body[data-theme="cyberpunk"] .data-table tr:hover td.selection-cell {
   background: rgba(255, 43, 91, 0.1);
 }
 
+body[data-theme="cyberpunk"] .data-table tr:hover td.selection-cell {
+  background: color-mix(in srgb, #14090d 90%, #ff2b5b 10%);
+}
+
+body[data-theme="cyberpunk"] .data-table tr:hover td.row-number-cell {
+  background: color-mix(in srgb, #1a0d13 90%, #ff2b5b 10%);
+}
+
+body[data-theme="cyberpunk"] .data-table tr:hover td.pinned-cell {
+  background: color-mix(in srgb, #231019 90%, #ff2b5b 10%);
+}
+
 body[data-theme="cyberpunk"] .data-table td.find-match {
   background: rgba(0, 209, 255, 0.18);
 }

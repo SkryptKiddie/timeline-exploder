@@ -393,9 +393,17 @@ body[data-theme^="material-"] .data-table th.pinned-col {
   background: var(--material-surface-strong);
 }
 
-body[data-theme^="material-"] .data-table tr:hover td,
-body[data-theme^="material-"] .data-table tr:hover td.selection-cell {
+body[data-theme^="material-"] .data-table tr:hover td {
   background: var(--material-hover);
+}
+
+body[data-theme^="material-"] .data-table tr:hover td.selection-cell {
+  background: color-mix(in srgb, var(--material-surface) 92%, var(--material-primary) 8%);
+}
+
+body[data-theme^="material-"] .data-table tr:hover td.row-number-cell,
+body[data-theme^="material-"] .data-table tr:hover td.pinned-cell {
+  background: color-mix(in srgb, var(--material-surface-alt) 92%, var(--material-primary) 8%);
 }
 
 body[data-theme^="material-"] .data-table td.find-match {
