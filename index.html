@@ -34,7 +34,7 @@
       <div id="fileDropOverlay" class="file-drop-overlay" aria-hidden="true">
         <div class="file-drop-panel" role="status" aria-live="polite">
           <p class="file-drop-title">Drop File to Open</p>
-          <p class="file-drop-subtitle">CSV, JSON, SQLite, and Excel files are supported</p>
+          <p class="file-drop-subtitle">CSV, TSV, JSON, SQLite, and Excel files are supported</p>
         </div>
       </div>
 
@@ -48,6 +48,8 @@
               <div id="fileMenu" class="menu-dropdown hidden" role="menu" aria-labelledby="fileMenuBtn">
                 <button id="openFileMenuItem" class="menu-action" type="button" role="menuitem">Open...</button>
                 <button id="closeFileMenuItem" class="menu-action" type="button" role="menuitem">Close File</button>
+                <button id="closeAllTabsMenuItem" class="menu-action" type="button" role="menuitem">Close All Tabs</button>
+                <button id="closeOtherTabsMenuItem" class="menu-action" type="button" role="menuitem">Close Other Tabs</button>
                 <button id="copySelectedMenuItem" class="menu-action hidden" type="button" role="menuitem">
                   Copy Selected Rows
                 </button>
@@ -175,7 +177,7 @@
           <div class="status-wrap">
             <div class="status-line">
               <span id="loadingSpinner" class="loading-spinner hidden" aria-hidden="true"></span>
-              <p id="status" class="status" aria-live="polite">Use File > Open, the Open File button, or drag and drop a file to load CSV/JSON/SQLite/XLSX.</p>
+              <p id="status" class="status" aria-live="polite">Use File > Open, the Open File button, or drag and drop a file to load CSV/TSV/JSON/SQLite/XLSX.</p>
             </div>
             <div id="loadingProgressWrap" class="loading-progress hidden">
               <div class="loading-progress-track">
@@ -202,8 +204,10 @@
             </div>
           </div>
           <div class="help-panel-body window-body">
-            <p>Timeline Exploder is a simple, web-based utility for browsing CSV, JSON, SQLite, and Excel files. It is heavily inspired from <a href="https://www.sans.org/tools/timeline-explorer" target="_blank">Eric Zimmerman's Timeline Explorer</a>.</p>
+            <p>Timeline Exploder is a simple, web-based utility for browsing CSV, TSV, JSON, SQLite, and Excel files. It is heavily inspired from <a href="https://www.sans.org/tools/timeline-explorer" target="_blank">Eric Zimmerman's Timeline Explorer</a> and <a href="https://azure.microsoft.com/en-au/products/data-explorer" target="_blank">Azure Data Explorer</a></p>
             <p>All processing is handled on the client-site, <strong>no data is sent to any server.</strong></p>
+            <p><strong>Activity chart time zone:</strong> The selector changes displayed times only. Timestamps without a time zone are interpreted in your computer's local time zone; explicit offsets are respected. Chart intervals are aligned to the UTC epoch.</p>
+            <p><strong>Activity chart legend:</strong> Hover over or focus a value to highlight its segments in the chart.</p>
             <p><strong>Keyboard shortcuts:</strong><br />
               Cmd/Ctrl+O: Open file<br />
               Cmd/Ctrl+F: Show find bar<br />
@@ -395,6 +399,52 @@
               </div>
             </div>
           </aside>
+        </div>
+        <section id="dataProfileActivity" class="data-profile-activity hidden" aria-labelledby="dataProfileActivityTitle">
+          <div id="dataProfileActivityResizeHandle" class="data-profile-activity-resize-handle" role="separator" aria-label="Resize activity chart" aria-orientation="horizontal" aria-controls="dataProfileActivity" tabindex="0"></div>
+          <div class="data-profile-activity-header">
+            <h3 id="dataProfileActivityTitle">Column Chart</h3>
+            <span id="dataProfileActivityWarning" class="data-profile-activity-warning hidden" role="status"></span>
+            <span id="dataProfileActivityZoomLabel" class="data-profile-activity-zoom-label" aria-live="polite">Drag to zoom</span>
+            <button id="dataProfileActivityResetZoom" class="tool-btn find-btn hidden" type="button">Reset zoom</button>
+            <label class="data-profile-activity-control" for="dataProfileActivityField">Count by
+              <select id="dataProfileActivityField"></select>
+            </label>
+            <label class="data-profile-activity-control" for="dataProfileActivityInterval">Interval
+              <select id="dataProfileActivityInterval">
+                <option value="1000">1 second</option>
+                <option value="5000">5 seconds</option>
+                <option value="30000">30 seconds</option>
+                <option value="60000">1 minute</option>
+                <option value="300000">5 minutes</option>
+                <option value="900000">15 minutes</option>
+                <option value="1800000">30 minutes</option>
+                <option value="3600000" selected>1 hour</option>
+                <option value="21600000">6 hours</option>
+                <option value="43200000">12 hours</option>
+                <option value="86400000">1 day</option>
+                <option value="604800000">7 days</option>
+              </select>
+            </label>
+            <label class="data-profile-activity-control" for="dataProfileActivityTimezone">Time zone
+              <select id="dataProfileActivityTimezone" aria-describedby="dataProfileActivityTimezoneHelp" title="Display only. Timestamps without a time zone use your computer's local time; explicit offsets are respected.">
+                <option value="utc" selected>UTC</option>
+                <option value="local">Local</option>
+              </select>
+            </label>
+            <span id="dataProfileActivityTimezoneHelp" hidden>Display only. Timestamps without a time zone use your computer's local time; explicit offsets are respected. Chart intervals are aligned to the UTC epoch.</span>
+          </div>
+          <div id="dataProfileActivityChart" class="data-profile-activity-chart" role="group" aria-label="Activity chart">
+            <div id="dataProfileActivitySelection" class="data-profile-activity-selection hidden" aria-hidden="true"></div>
+          </div>
+          <div id="dataProfileActivityAxis" class="data-profile-activity-axis" aria-hidden="true"></div>
+          <div id="dataProfileActivityLegend" class="data-profile-activity-legend" aria-label="Activity chart legend"></div>
+        </section>
+        <div id="dataProfileActivityTooltip" class="data-profile-activity-tooltip hidden" role="tooltip">
+          <strong id="dataProfileActivityTooltipTime"></strong>
+          <span id="dataProfileActivityTooltipTotal"></span>
+          <div id="dataProfileActivityTooltipValues" class="data-profile-activity-tooltip-values"></div>
+          <span id="dataProfileActivityTooltipHint" class="data-profile-activity-tooltip-hint hidden">Use wheel over chart or Page Up/Down for more</span>
         </div>
         <div id="columnContextMenu" class="column-context-menu hidden" role="menu">
           <button id="contextMenuPin" class="context-menu-item" type="button" role="menuitem">Pin Column</button>
