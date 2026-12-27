@@ -9,6 +9,7 @@ const rowCount = document.getElementById("rowCount");
 const columnCount = document.getElementById("columnCount");
 const globalSearchInput = document.getElementById("globalSearchInput");
 const advancedSearchToggleBtn = document.getElementById("advancedSearchToggleBtn");
+const columnChartToggleBtn = document.getElementById("columnChartToggleBtn");
 const advancedSearchWrap = document.getElementById("advancedSearchWrap");
 const advancedSearchInput = document.getElementById("advancedSearchInput");
 const advancedSearchRunBtn = document.getElementById("advancedSearchRunBtn");
@@ -114,9 +115,12 @@ const dataProfileActivity = document.getElementById("dataProfileActivity");
 const dataProfileActivityTitle = document.getElementById("dataProfileActivityTitle");
 const dataProfileActivityResizeHandle = document.getElementById("dataProfileActivityResizeHandle");
 const dataProfileActivityField = document.getElementById("dataProfileActivityField");
+const dataProfileActivityOperation = document.getElementById("dataProfileActivityOperation");
+const dataProfileActivityValue = document.getElementById("dataProfileActivityValue");
 const dataProfileActivityInterval = document.getElementById("dataProfileActivityInterval");
 const dataProfileActivityTimezone = document.getElementById("dataProfileActivityTimezone");
 const dataProfileActivityWarning = document.getElementById("dataProfileActivityWarning");
+const dataProfileActivitySummary = document.getElementById("dataProfileActivitySummary");
 const dataProfileActivityZoomLabel = document.getElementById("dataProfileActivityZoomLabel");
 const dataProfileActivityResetZoom = document.getElementById("dataProfileActivityResetZoom");
 const dataProfileActivityChart = document.getElementById("dataProfileActivityChart");
@@ -923,6 +927,8 @@ function getOpenDetailPaneSnapshot() {
       selectedHeader: dataProfileState.selectedHeader,
       searchQuery: dataProfileSearch.value,
       activityField: dataProfileActivityField.value,
+      activityOperation: dataProfileActivityOperation.value,
+      activityValue: dataProfileActivityValue.value,
       activityInterval: dataProfileActivityInterval.value,
       activityTimezone: dataProfileActivityTimezone.value,
       activityLegendPage: dataProfileState.activityLegendPage,
@@ -1401,15 +1407,171 @@ function onFileTabsClick(event) {
 
 fileInput.addEventListener("change", onFileSelected);
 openFileBtn.addEventListener("click", openFilePicker);
-copySelectedBtn.addEventListener("click", copySelectedRows);
+copySelectedBtn.addEventListener("click", () => {
+  if (state.selectedCells.size) {
+    copySelectedCells();
+  } else {
+    copySelectedRows();
+  }
+});
 copyVisibleBtn.addEventListener("click", copyVisibleRows);
 clearFiltersBtn.addEventListener("click", clearAllFilters);
 clearGroupByBtn.addEventListener("click", clearGroupBy);
 fileMenuBtn.addEventListener("click", toggleFileMenu);
 optionsMenuBtn.addEventListener("click", toggleOptionsMenu);
+
+function wireCursorAwareMenuSwitcher(button, openMenu) {
+  button.addEventListener("pointerenter", () => {
+    const ownMenu = button === fileMenuBtn ? fileMenu : optionsMenu;
+    const anotherMenuIsOpen =
+      !fileMenu.classList.contains("hidden") ||
+      !optionsMenu.classList.contains("hidden");
+
+    if (anotherMenuIsOpen && ownMenu.classList.contains("hidden")) {
+      closeAllMenus();
+      openMenu();
+    }
+  });
+}
+
+wireCursorAwareMenuSwitcher(fileMenuBtn, openFileMenu);
+wireCursorAwareMenuSwitcher(optionsMenuBtn, openOptionsMenu);
+
+const menuSubmenuItems = Array.from(document.querySelectorAll(".menu-submenu-item"));
+
+function positionMenuSubmenu(item) {
+  const submenu = item.querySelector(".menu-submenu");
+  if (!submenu) {
+    return;
+  }
+
+  const viewportMargin = 8;
+  const triggerRect = item.getBoundingClientRect();
+
+  submenu.style.position = "fixed";
+  submenu.style.right = "auto";
+  submenu.style.bottom = "auto";
+  submenu.style.display = "block";
+  submenu.style.overflowY = "auto";
+
+  let left = triggerRect.right - 1;
+  const maxWidth = window.innerWidth - viewportMargin * 2;
+  const width = Math.min(Math.max(170, submenu.scrollWidth), maxWidth);
+  if (left + width > window.innerWidth - viewportMargin) {
+    left = triggerRect.left - width + 1;
+  }
+  left = Math.max(viewportMargin, left);
+
+  const naturalHeight = submenu.scrollHeight;
+  const maxHeight = window.innerHeight - viewportMargin * 2;
+  const height = Math.min(naturalHeight, maxHeight);
+  let top = triggerRect.top - 4;
+  if (top + height > window.innerHeight - viewportMargin) {
+    top = window.innerHeight - viewportMargin - height;
+  }
+  top = Math.max(viewportMargin, top);
+
+  submenu.style.left = `${left}px`;
+  submenu.style.top = `${top}px`;
+  submenu.style.width = `${width}px`;
+  submenu.style.maxHeight = `${height}px`;
+}
+
+function toggleMenuSubmenu(item) {
+  const willOpen = !item.classList.contains("is-open");
+
+  menuSubmenuItems.forEach((otherItem) => {
+    const shouldStayOpen = otherItem === item && willOpen;
+    otherItem.classList.toggle("is-open", shouldStayOpen);
+    otherItem.classList.remove("menu-submenu-flip-right");
+    otherItem.querySelector(".menu-submenu-trigger")?.setAttribute("aria-expanded", String(shouldStayOpen));
+
+    if (!shouldStayOpen) {
+      const otherSubmenu = otherItem.querySelector(".menu-submenu");
+      if (otherSubmenu) {
+        otherSubmenu.style.removeProperty("position");
+        otherSubmenu.style.removeProperty("left");
+        otherSubmenu.style.removeProperty("top");
+        otherSubmenu.style.removeProperty("right");
+        otherSubmenu.style.removeProperty("bottom");
+        otherSubmenu.style.removeProperty("width");
+        otherSubmenu.style.removeProperty("max-height");
+        otherSubmenu.style.removeProperty("overflow-y");
+        otherSubmenu.style.removeProperty("display");
+      }
+    }
+  });
+
+  if (willOpen) {
+    positionMenuSubmenu(item);
+  }
+}
+
+window.addEventListener("resize", () => {
+  const openItem = menuSubmenuItems.find((item) => item.classList.contains("is-open"));
+  if (openItem) {
+    positionMenuSubmenu(openItem);
+  }
+});
+
+menuSubmenuItems.forEach((item) => {
+  item.querySelector(".menu-submenu-trigger")?.setAttribute("aria-expanded", "false");
+
+  item.querySelector(".menu-submenu-trigger")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleMenuSubmenu(item);
+  });
+
+  item.addEventListener("pointerleave", (event) => {
+    const relatedTarget = event.relatedTarget;
+    const submenu = item.querySelector(".menu-submenu");
+
+    if (relatedTarget && (item.contains(relatedTarget) || submenu?.contains(relatedTarget))) {
+      return;
+    }
+
+    item.classList.remove("is-open", "menu-submenu-flip-right");
+    item.querySelector(".menu-submenu-trigger")?.setAttribute("aria-expanded", "false");
+
+    if (submenu) {
+      submenu.style.removeProperty("position");
+      submenu.style.removeProperty("left");
+      submenu.style.removeProperty("top");
+      submenu.style.removeProperty("right");
+      submenu.style.removeProperty("bottom");
+      submenu.style.removeProperty("width");
+      submenu.style.removeProperty("max-height");
+      submenu.style.removeProperty("overflow-y");
+      submenu.style.removeProperty("display");
+    }
+  });
+
+  const submenu = item.querySelector(".menu-submenu");
+  if (submenu) {
+    submenu.addEventListener("pointerleave", (event) => {
+      if (event.relatedTarget && item.contains(event.relatedTarget)) {
+        return;
+      }
+
+      item.classList.remove("is-open", "menu-submenu-flip-right");
+      item.querySelector(".menu-submenu-trigger")?.setAttribute("aria-expanded", "false");
+      submenu.style.removeProperty("position");
+      submenu.style.removeProperty("left");
+      submenu.style.removeProperty("top");
+      submenu.style.removeProperty("right");
+      submenu.style.removeProperty("bottom");
+      submenu.style.removeProperty("width");
+      submenu.style.removeProperty("max-height");
+      submenu.style.removeProperty("overflow-y");
+      submenu.style.removeProperty("display");
+    });
+  }
+});
+
 helpBtn.addEventListener("click", openHelpOverlay);
 globalSearchInput.addEventListener("input", onGlobalSearchInput);
 advancedSearchToggleBtn.addEventListener("click", toggleAdvancedSearchPanel);
+columnChartToggleBtn.addEventListener("click", toggleColumnChart);
 advancedSearchRunBtn.addEventListener("click", applyAdvancedSearchInput);
 advancedSearchClearBtn.addEventListener("click", clearAdvancedSearchQuery);
 advancedSearchInput.addEventListener("keydown", onAdvancedSearchInputKeyDown);
@@ -1431,6 +1593,15 @@ dataProfileCloseBtn.addEventListener("click", closeDataProfilePane);
 dataProfileSearch.addEventListener("input", renderDataProfileColumns);
 dataProfileColumnList.addEventListener("click", onDataProfileColumnClick);
 dataProfileActivityField.addEventListener("change", () => {
+  dataProfileState.activityLegendPage = 0;
+  renderDataProfileActivity();
+});
+dataProfileActivityOperation.addEventListener("change", () => {
+  syncDataProfileActivityValueControl();
+  dataProfileState.activityLegendPage = 0;
+  renderDataProfileActivity();
+});
+dataProfileActivityValue.addEventListener("change", () => {
   dataProfileState.activityLegendPage = 0;
   renderDataProfileActivity();
 });
@@ -1501,12 +1672,20 @@ closeOtherTabsMenuItem.addEventListener("click", () => {
 
 copySelectedMenuItem.addEventListener("click", () => {
   closeAllMenus();
-  copySelectedRows();
+  if (state.selectedCells.size) {
+    copySelectedCells();
+  } else {
+    copySelectedRows();
+  }
 });
 
 copySelectedHtmlMenuItem.addEventListener("click", () => {
   closeAllMenus();
-  copySelectedRowsAsHtml();
+  if (state.selectedCells.size) {
+    copySelectedCellsAsHtml();
+  } else {
+    copySelectedRowsAsHtml();
+  }
 });
 
 copyVisibleMenuItem.addEventListener("click", () => {
@@ -1539,13 +1718,6 @@ lineNumberVisibleMenuItem.addEventListener("click", () => {
   toggleRowNumberVisibility();
 });
 
-themeMenuItem.addEventListener("click", (event) => {
-  event.stopPropagation();
-});
-
-timeWindowMenuItem.addEventListener("click", (event) => {
-  event.stopPropagation();
-});
 
 timeWindowEnabledMenuItem.addEventListener("click", onTimeWindowEnabledMenuItemClick);
 timeWindowFieldMenu.addEventListener("click", onTimeWindowFieldMenuClick);
@@ -2035,7 +2207,7 @@ async function parseCurrentFile(isCancelled = () => false) {
   }
 
   if (hasBuffer && (isXlsxExtension(extension) || isXlsxMimeType(normalizedType))) {
-    parseXlsx(state.fileBuffer);
+    await parseXlsx(state.fileBuffer);
     return;
   }
 
@@ -2076,7 +2248,57 @@ function isXlsxMimeType(type) {
   return xlsxSupport.isXlsxMimeType(type);
 }
 
+async function loadScript(url, globalReady) {
+  if (globalReady()) {
+    return;
+  }
+  await new Promise((resolve, reject) => {
+    const existing = [...document.scripts].find((script) => script.src === new URL(url, document.baseURI).href);
+    if (existing) {
+      existing.addEventListener("load", resolve, { once: true });
+      existing.addEventListener("error", reject, { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = url;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`Could not load ${url}`));
+    document.head.appendChild(script);
+  });
+  if (!globalReady()) {
+    throw new Error(`Runtime from ${url} did not initialize.`);
+  }
+}
+
+let sqliteRuntimePromise = null;
+let xlsxRuntimePromise = null;
+
+async function ensureSqliteRuntime() {
+  if (sqliteRuntimePromise) {
+    return sqliteRuntimePromise;
+  }
+  sqliteRuntimePromise = loadSqliteRuntime();
+  return sqliteRuntimePromise;
+}
+
+async function loadSqliteRuntime() {
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.min.js", () => typeof initSqlJs === "function");
+}
+
+async function ensureXlsxRuntime() {
+  if (xlsxRuntimePromise) {
+    return xlsxRuntimePromise;
+  }
+  xlsxRuntimePromise = loadXlsxRuntime();
+  return xlsxRuntimePromise;
+}
+
+async function loadXlsxRuntime() {
+  await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", () => typeof XLSX !== "undefined");
+}
+
 async function parseSqlite(buffer, isCancelled = () => false) {
+  await ensureSqliteRuntime();
   if (!sqliteSupport || typeof sqliteSupport.parseDatabase !== "function") {
     throw new Error("SQLite support module is unavailable.");
   }
@@ -2093,7 +2315,8 @@ async function parseSqlite(buffer, isCancelled = () => false) {
   hydrateState(databaseData.headers, databaseData.rows);
 }
 
-function parseXlsx(buffer) {
+async function parseXlsx(buffer) {
+  await ensureXlsxRuntime();
   if (!xlsxSupport || typeof xlsxSupport.parseWorkbook !== "function") {
     throw new Error("XLSX support module is unavailable.");
   }
@@ -2249,6 +2472,23 @@ function closeOptionsMenu() {
 function closeAllMenus() {
   closeFileMenu();
   closeOptionsMenu();
+  document.querySelectorAll(".menu-submenu-item").forEach((item) => {
+    item.classList.remove("is-open", "menu-submenu-flip-right");
+    item.querySelector(".menu-submenu-trigger")?.setAttribute("aria-expanded", "false");
+
+    const submenu = item.querySelector(".menu-submenu");
+    if (submenu) {
+      submenu.style.removeProperty("position");
+      submenu.style.removeProperty("left");
+      submenu.style.removeProperty("top");
+      submenu.style.removeProperty("right");
+      submenu.style.removeProperty("bottom");
+      submenu.style.removeProperty("width");
+      submenu.style.removeProperty("max-height");
+      submenu.style.removeProperty("overflow-y");
+      submenu.style.removeProperty("display");
+    }
+  });
 }
 
 function onDocumentClick(event) {
@@ -2432,7 +2672,11 @@ function onDocumentKeyDown(event) {
 
   if (isAltOnly && key === "s" && state.headers.length) {
     event.preventDefault();
-    copySelectedRows();
+    if (state.selectedCells.size) {
+      copySelectedCells();
+    } else {
+      copySelectedRows();
+    }
     return;
   }
 
@@ -2523,6 +2767,7 @@ function isCellSelected(rowId, header) {
 }
 
 function syncCellSelectionInDom() {
+  updateSelectedActionsVisibility();
   const cells = dataTable.querySelectorAll("td[data-row-id][data-header]");
   cells.forEach((cell) => {
     applyCellSelectionClasses(cell, cell.dataset.rowId, cell.dataset.header);
@@ -2672,20 +2917,36 @@ function onDataTableClick(event) {
     return;
   }
 
-  if (!event.shiftKey || !state.cellSelectionAnchor) {
-    state.selectedCells = new Set([getCellSelectionKey(rowId, header)]);
-    state.cellSelectionAnchor = { rowId, header };
-    state.activeCell = { rowId, header };
+  const target = { rowId, header };
+  const isMultiModifier = event.ctrlKey || event.metaKey;
+
+  if (isMultiModifier) {
+    const key = getCellSelectionKey(rowId, header);
+    if (state.selectedCells.has(key)) {
+      state.selectedCells.delete(key);
+    } else {
+      state.selectedCells.add(key);
+    }
+    state.cellSelectionAnchor = target;
+    state.activeCell = target;
     syncCellSelectionInDom();
     return;
   }
 
-  state.activeCell = { rowId, header };
+  if (!event.shiftKey || !state.cellSelectionAnchor) {
+    state.selectedCells = new Set([getCellSelectionKey(rowId, header)]);
+    state.cellSelectionAnchor = target;
+    state.activeCell = target;
+    syncCellSelectionInDom();
+    return;
+  }
+
+  state.activeCell = target;
   selectCellRange(state.cellSelectionAnchor, state.activeCell);
 }
 
 function onDataTableCellMouseDown(event) {
-  if (event.button !== 0 || event.shiftKey) {
+  if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey) {
     return;
   }
 
@@ -3072,7 +3333,8 @@ function showActivityTooltip(column, x, y) {
     activeActivityTooltipColumn = column;
     column.setAttribute("aria-describedby", dataProfileActivityTooltip.id);
     dataProfileActivityTooltipTime.textContent = data.label;
-    dataProfileActivityTooltipTotal.textContent = `Total: ${formatStatCount(data.entry.total)}`;
+    const operationLabel = dataProfileActivityOperation.selectedOptions[0]?.textContent || "Count rows";
+    dataProfileActivityTooltipTotal.textContent = `${operationLabel}: ${formatActivityAggregate(data.entry.total)}`;
     dataProfileActivityTooltipValues.replaceChildren();
 
     if (data.groupHeader !== null) {
@@ -3090,7 +3352,9 @@ function showActivityTooltip(column, x, y) {
         name.className = "data-profile-activity-tooltip-value";
         name.textContent = formatActivityValue(value);
         const valueCount = document.createElement("strong");
-        valueCount.textContent = formatStatCount(count);
+        valueCount.textContent = operationLabel === "Count rows" || operationLabel === "Count distinct"
+          ? formatStatCount(count)
+          : formatActivityAggregate(count);
         row.append(swatch, name, valueCount);
         dataProfileActivityTooltipValues.appendChild(row);
       });
@@ -3258,6 +3522,157 @@ function onActivityTooltipKeyDown(event) {
   }
 }
 
+function syncColumnChartToolbarButton() {
+  if (!columnChartToggleBtn) {
+    return;
+  }
+  const hasValidTimestamp = Boolean(state.datetimeHeaders?.length);
+  columnChartToggleBtn.classList.toggle("hidden", !hasValidTimestamp);
+  if (!hasValidTimestamp) {
+    columnChartToggleBtn.setAttribute("aria-expanded", "false");
+  }
+}
+
+function toggleColumnChart() {
+  if (!state.datetimeHeaders?.length) {
+    return;
+  }
+
+  const willShow = dataProfileActivity.classList.contains("hidden");
+  if (willShow) {
+    dataProfileActivity.classList.remove("hidden");
+    columnChartToggleBtn.setAttribute("aria-expanded", "true");
+    prepareDataProfileActivityControls();
+    renderDataProfileActivity();
+    updateActivityResizeHandle();
+  } else {
+    dataProfileActivity.classList.add("hidden");
+    columnChartToggleBtn.setAttribute("aria-expanded", "false");
+    hideActivityTooltip();
+  }
+}
+
+function prepareDataProfileActivityControls() {
+  if (!dataProfileActivityField || !dataProfileActivityOperation || !dataProfileActivityValue) {
+    return;
+  }
+
+  const dateProfile = dataProfileState.columnProfiles.find(({ header }) => header === state.datetimeHeaders[0])
+    || dataProfileState.columnProfiles.find(({ type }) => type === "datetime");
+  dataProfileState.timestampHeader = dateProfile?.header || state.datetimeHeaders[0] || "";
+
+  dataProfileActivityField.replaceChildren();
+  const allRows = document.createElement("option");
+  allRows.value = "";
+  allRows.textContent = "All rows";
+  dataProfileActivityField.appendChild(allRows);
+  state.headers.forEach((header, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = header;
+    dataProfileActivityField.appendChild(option);
+  });
+  if (!dataProfileActivityField.querySelector(`option[value="${dataProfileActivityField.value}"]`)) {
+    dataProfileActivityField.value = "";
+  }
+
+  dataProfileActivityValue.replaceChildren();
+  state.headers.forEach((header, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = header;
+    dataProfileActivityValue.appendChild(option);
+  });
+  if (!dataProfileActivityValue.querySelector(`option[value="${dataProfileActivityValue.value}"]`)) {
+    dataProfileActivityValue.value = state.headers.length ? "0" : "";
+  }
+  syncDataProfileActivityValueControl();
+}
+
+function syncDataProfileActivityValueControl() {
+  if (!dataProfileActivityOperation || !dataProfileActivityValue) {
+    return;
+  }
+  const operation = dataProfileActivityOperation.value;
+  const needsValue = operation !== "count";
+  dataProfileActivityValue.disabled = !needsValue;
+
+  const selectedValue = dataProfileActivityValue.value;
+  dataProfileActivityValue.replaceChildren();
+  const numericOperations = ["sum", "average", "minimum", "maximum", "median"];
+  state.headers.forEach((header, index) => {
+    if (numericOperations.includes(operation)) {
+      const profile = getDataProfileColumn(header);
+      if (profile.type !== "number" && profile.numericValues.length === 0) {
+        return;
+      }
+    }
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = header;
+    dataProfileActivityValue.appendChild(option);
+  });
+  if ([...dataProfileActivityValue.options].some((option) => option.value === selectedValue)) {
+    dataProfileActivityValue.value = selectedValue;
+  } else if (dataProfileActivityValue.options.length) {
+    dataProfileActivityValue.value = dataProfileActivityValue.options[0].value;
+  }
+}
+
+function formatActivityAggregate(value) {
+  if (!Number.isFinite(value)) {
+    return "0";
+  }
+  return value.toLocaleString(undefined, { maximumFractionDigits: 6 });
+}
+
+function parseActivityNumber(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim().replace(/,/g, "");
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function aggregateActivityStats(stats, operation) {
+  if (operation === "count") {
+    return stats.count;
+  }
+  if (operation === "count-distinct") {
+    return stats.distinct.size;
+  }
+  if (operation === "sum") {
+    return stats.sum;
+  }
+  if (operation === "average") {
+    return stats.numericCount ? stats.sum / stats.numericCount : 0;
+  }
+  if (operation === "minimum") {
+    return stats.min === null ? 0 : stats.min;
+  }
+  if (operation === "maximum") {
+    return stats.max === null ? 0 : stats.max;
+  }
+  if (operation === "median") {
+    if (!stats.values.length) {
+      return 0;
+    }
+    const values = [...stats.values].sort((left, right) => left - right);
+    const middle = Math.floor(values.length / 2);
+    return values.length % 2
+      ? values[middle]
+      : (values[middle - 1] + values[middle]) / 2;
+  }
+  return stats.count;
+}
+
 function renderDataProfileActivity() {
   cancelActivitySelection();
   hideActivityTooltip();
@@ -3276,13 +3691,43 @@ function renderDataProfileActivity() {
   const zoom = dataProfileState.activityZoom;
   const fieldIndex = dataProfileActivityField.value;
   const groupHeader = fieldIndex === "" ? null : state.headers[Number(fieldIndex)];
-  const interval = Number(dataProfileActivityInterval.value);
+  const operation = dataProfileActivityOperation.value;
+  const valueIndex = dataProfileActivityValue.value;
+  const valueHeader = valueIndex === "" ? null : state.headers[Number(valueIndex)];
+  const needsNumericValue = ["sum", "average", "minimum", "maximum", "median"].includes(operation);
+  const needsValue = operation === "count-distinct" || needsNumericValue;
+  const intervalSelection = dataProfileActivityInterval.value;
+  const validTimestamps = [];
+  state.rows.forEach((row) => {
+    const timestamp = parseTimestampValue(row[timestampHeader]);
+    if (timestamp !== null && (!zoom || (timestamp >= zoom.start && timestamp < zoom.end))) {
+      validTimestamps.push(timestamp);
+    }
+  });
+  validTimestamps.sort((left, right) => left - right);
+  const rangeMs = validTimestamps.length
+    ? validTimestamps[validTimestamps.length - 1] - validTimestamps[0]
+    : 0;
+  const intervalCandidates = [1000, 5000, 30000, 60000, 300000, 900000, 1800000, 3600000, 21600000, 43200000, 86400000, 604800000];
+  const interval = intervalSelection === "auto"
+    ? intervalCandidates.find((candidate) => rangeMs / candidate <= 80) || 604800000
+    : Number(intervalSelection);
   const buckets = new Map();
   const series = new Map();
   const allSeries = new Map();
   const segmentsByValue = new Map();
   let skipped = 0;
   let peak = 0;
+
+  const createStats = () => ({
+    count: 0,
+    numericCount: 0,
+    sum: 0,
+    min: null,
+    max: null,
+    values: [],
+    distinct: new Set()
+  });
 
   state.rows.forEach((row) => {
     const timestamp = parseTimestampValue(row[timestampHeader]);
@@ -3291,25 +3736,67 @@ function renderDataProfileActivity() {
       return;
     }
 
-    const value = groupHeader === null ? null : String(row[groupHeader] ?? "");
-    if (!allSeries.has(value)) {
+    const category = groupHeader === null ? null : String(row[groupHeader] ?? "");
+    if (!allSeries.has(category)) {
       const hue = (allSeries.size * 137.508) % 360;
-      allSeries.set(value, `hsl(${hue} 65% 48%)`);
+      allSeries.set(category, `hsl(${hue} 65% 48%)`);
     }
     if (zoom && (timestamp < zoom.start || timestamp >= zoom.end)) {
       return;
     }
+
     const bucket = Math.floor(timestamp / interval) * interval;
-    if (!series.has(value)) {
-      series.set(value, allSeries.get(value));
+    if (!series.has(category)) {
+      series.set(category, allSeries.get(category));
     }
     if (!buckets.has(bucket)) {
-      buckets.set(bucket, { total: 0, counts: new Map() });
+      buckets.set(bucket, { total: 0, counts: new Map(), stats: createStats(), categoryStats: new Map() });
     }
+
     const entry = buckets.get(bucket);
-    entry.total += 1;
-    entry.counts.set(value, (entry.counts.get(value) || 0) + 1);
-    peak = Math.max(peak, entry.total);
+    if (!entry.categoryStats.has(category)) {
+      entry.categoryStats.set(category, createStats());
+    }
+
+    const categoryStats = entry.categoryStats.get(category);
+    categoryStats.count += 1;
+    entry.stats.count += 1;
+
+    if (operation === "count-distinct" && needsValue && valueHeader !== null) {
+      const distinctValue = String(row[valueHeader] ?? "");
+      categoryStats.distinct.add(distinctValue);
+      entry.stats.distinct.add(distinctValue);
+    } else if (needsNumericValue && valueHeader !== null) {
+      const numericValue = parseActivityNumber(row[valueHeader]);
+      if (numericValue !== null) {
+        categoryStats.numericCount += 1;
+        categoryStats.values.push(numericValue);
+        categoryStats.sum += numericValue;
+        categoryStats.min = categoryStats.min === null ? numericValue : Math.min(categoryStats.min, numericValue);
+        categoryStats.max = categoryStats.max === null ? numericValue : Math.max(categoryStats.max, numericValue);
+
+        entry.stats.numericCount += 1;
+        entry.stats.values.push(numericValue);
+        entry.stats.sum += numericValue;
+        entry.stats.min = entry.stats.min === null ? numericValue : Math.min(entry.stats.min, numericValue);
+        entry.stats.max = entry.stats.max === null ? numericValue : Math.max(entry.stats.max, numericValue);
+      }
+    }
+
+    entry.counts.clear();
+  });
+
+  buckets.forEach((entry) => {
+    entry.stats.count = 0;
+    entry.categoryStats.forEach((stats, category) => {
+      const numericCount = operation === "count" ? stats.count : stats.numericCount || stats.count;
+      const aggregate = aggregateActivityStats(stats, operation);
+      entry.counts.set(category, aggregate);
+      entry.stats.count += numericCount;
+    });
+
+    entry.total = aggregateActivityStats(entry.stats, operation);
+    peak = Math.max(peak, Math.abs(entry.total));
   });
 
   const intervalLabel = dataProfileActivityInterval.selectedOptions[0].textContent;
@@ -3318,13 +3805,22 @@ function renderDataProfileActivity() {
   dataProfileActivityZoomLabel.title = zoom ? zoomText : "Drag across the timeline or press Enter on a column to zoom.";
   dataProfileActivityResetZoom.classList.toggle("hidden", !zoom);
   const displayTimezone = dataProfileActivityTimezone.value === "utc" ? "UTC" : "local";
-  const description = `${timestampHeader} · ${intervalLabel} bins (UTC, epoch-aligned) · Display: ${displayTimezone} time · ${zoom ? `Zoom: ${zoomText}` : "All rows"} · Peak: ${formatStatCount(peak)} · Spacing reflects elapsed time; the axis end is exclusive. Drag across the timeline or press Enter on a column to zoom.`;
+  const operationLabel = dataProfileActivityOperation.selectedOptions[0]?.textContent || "Count rows";
+  const peakLabel = operation === "count" || operation === "count-distinct"
+    ? formatStatCount(peak)
+    : formatActivityAggregate(peak);
+  const description = `${timestampHeader} · ${intervalLabel} bins (UTC, epoch-aligned) · Display: ${displayTimezone} time · ${zoom ? `Zoom: ${zoomText}` : "All rows"} · ${operationLabel} peak: ${peakLabel} · Spacing reflects elapsed time; the axis end is exclusive. Drag across the timeline or press Enter on a column to zoom.`;
   dataProfileActivityTitle.title = description;
   dataProfileActivityChart.setAttribute("aria-label", `Activity chart: ${description}`);
   dataProfileActivityWarning.textContent = skipped ? `${formatStatCount(skipped)} row${skipped === 1 ? "" : "s"} without a valid timestamp omitted` : "";
   dataProfileActivityWarning.classList.toggle("hidden", !skipped);
 
   const sortedBuckets = Array.from(buckets.entries()).sort((a, b) => a[0] - b[0]);
+  if (dataProfileActivitySummary) {
+    const bucketCount = sortedBuckets.length;
+    dataProfileActivitySummary.textContent = `${formatStatCount(bucketCount)} bucket${bucketCount === 1 ? "" : "s"} · ${operationLabel} peak ${formatActivityAggregate(peak)}`;
+  }
+
   const range = zoom || (sortedBuckets.length
     ? { start: sortedBuckets[0][0], end: sortedBuckets[sortedBuckets.length - 1][0] + interval }
     : null);
@@ -3347,7 +3843,7 @@ function renderDataProfileActivity() {
     entry.counts.forEach((count, value) => {
       const segment = document.createElement("span");
       segment.className = "data-profile-activity-segment";
-      segment.style.height = `${count / peak * 100}%`;
+      segment.style.height = `${Math.abs(count) / peak * 100}%`;
       segment.style.setProperty("--activity-color", series.get(value));
       if (!segmentsByValue.has(value)) {
         segmentsByValue.set(value, []);
@@ -3526,12 +4022,23 @@ function openDataProfilePane(options = {}) {
     dataProfileActivityField.appendChild(option);
   });
   dataProfileActivityField.value = options.activityField || "";
+  dataProfileActivityOperation.value = options.activityOperation || "count";
+  dataProfileActivityValue.replaceChildren();
+  state.headers.forEach((header, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = header;
+    dataProfileActivityValue.appendChild(option);
+  });
+  dataProfileActivityValue.value = options.activityValue || "";
+  if (dataProfileActivityValue.value === "" && state.headers.length) {
+    dataProfileActivityValue.value = "0";
+  }
+  syncDataProfileActivityValueControl();
   dataProfileActivityInterval.value = options.activityInterval || "3600000";
   dataProfileActivityTimezone.value = options.activityTimezone || activeTab?.activityTimezone || "utc";
   dataProfileState.activityLegendPage = options.activityLegendPage || 0;
   dataProfileActivity.style.height = options.activityHeight || getActiveTabRecord()?.activityHeight || "";
-  renderDataProfileActivity();
-  updateActivityResizeHandle();
   renderDataProfileColumns();
   renderDataProfileDetail();
 
@@ -3567,6 +4074,8 @@ function restoreDetailPane(detailPane) {
       selectedHeader: detailPane.selectedHeader,
       searchQuery: detailPane.searchQuery,
       activityField: detailPane.activityField,
+      activityOperation: detailPane.activityOperation,
+      activityValue: detailPane.activityValue,
       activityInterval: detailPane.activityInterval,
       activityTimezone: detailPane.activityTimezone,
       activityLegendPage: detailPane.activityLegendPage,
@@ -4657,24 +5166,33 @@ function detectDateTimeHeaders() {
   state.headers.forEach((header) => {
     let nonEmpty = 0;
     let hits = 0;
+    let hasExplicitTimestamp = false;
 
     for (const row of sampleRows) {
       const value = String(row[header] || "").trim();
       if (!value) {
         continue;
       }
+
       nonEmpty += 1;
-      if (valueLooksLikeDateTime(value)) {
+      if (parseTimestampValue(value) !== null) {
         hits += 1;
+      }
+
+      if (/^(?:\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[\+\-]\d{2}:?\d{2})?)?|\d{10}(?:\d{3})?)$/.test(value)
+        && parseTimestampValue(value) !== null) {
+        hasExplicitTimestamp = true;
       }
     }
 
-    if (nonEmpty < DATETIME_DETECT_MIN_NON_EMPTY) {
+    if (hasExplicitTimestamp) {
+      detected.push(header);
       return;
     }
 
-    const confidence = hits / nonEmpty;
-    if (confidence >= DATETIME_DETECT_THRESHOLD) {
+    if (nonEmpty >= DATETIME_DETECT_MIN_NON_EMPTY
+      && nonEmpty > 0
+      && hits / nonEmpty >= DATETIME_DETECT_THRESHOLD) {
       detected.push(header);
     }
   });
@@ -4696,6 +5214,7 @@ function syncTimeWindowColumnWithDetectedHeaders() {
 }
 
 function updateTimeWindowControls() {
+  syncColumnChartToolbarButton();
   const hasDateTimeColumns = state.datetimeHeaders.length > 0;
   timeWindowWrap.classList.toggle("hidden", !(hasDateTimeColumns && state.timeWindow.enabled));
 
@@ -4845,6 +5364,8 @@ function hydrateState(headers, rows) {
   }
   detectDateTimeHeaders();
   syncTimeWindowColumnWithDetectedHeaders();
+  syncColumnChartToolbarButton();
+  syncColumnChartToolbarButton();
   globalSearchInput.value = "";
   advancedSearchInput.value = "";
   advancedSearchInput.removeAttribute("aria-invalid");
@@ -4960,6 +5481,9 @@ function resetState() {
   state.xlsxSheets = [];
   state.xlsxSheetName = "";
   state.datetimeHeaders = [];
+  dataProfileState.timestampHeader = "";
+  dataProfileActivity.classList.add("hidden");
+  columnChartToggleBtn.setAttribute("aria-expanded", "false");
   state.timeWindow = { enabled: false, column: "", start: "", end: "" };
   globalSearchInput.value = "";
   advancedSearchInput.value = "";
@@ -6457,7 +6981,6 @@ function getRowColorStyleByValue(rawValue, column = state.rowColorByColumn) {
   const isDarkTheme =
     state.theme === "dark" ||
     state.theme === "material-dark" ||
-    state.theme === "ios-dark" ||
     state.theme === "adx-dark" ||
     state.theme === "ncurses-dark" ||
     state.theme === "neon-party" ||
@@ -6466,7 +6989,6 @@ function getRowColorStyleByValue(rawValue, column = state.rowColorByColumn) {
   const isLightTheme =
     state.theme === "light" ||
     state.theme === "material-light" ||
-    state.theme === "ios-light" ||
     state.theme === "adx-light" ||
     state.theme === "ncurses-light";
 
@@ -6991,7 +7513,7 @@ function getSelectedRows() {
 }
 
 function updateSelectedActionsVisibility() {
-  const hasSelection = state.selectedRowIds.size > 0;
+  const hasSelection = state.selectedRowIds.size > 0 || state.selectedCells.size > 0;
   copySelectedBtn.classList.toggle("hidden", !hasSelection);
   copySelectedMenuItem.classList.toggle("hidden", !hasSelection);
   copySelectedHtmlMenuItem.classList.toggle("hidden", !hasSelection);

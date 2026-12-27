@@ -4,22 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Timeline Exploder</title>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#4ADE80" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="themes/theme-dark.css" />
     <link rel="stylesheet" href="themes/theme-material.css" />
-    <link rel="stylesheet" href="themes/theme-ios.css" />
     <link rel="stylesheet" href="themes/theme-adx.css" />
     <link rel="stylesheet" href="themes/theme-cyberpunk.css" />
     <link rel="stylesheet" href="themes/theme-windows-xp.css" />
     <link rel="stylesheet" href="themes/theme-strawberry-pink.css" />
     <link rel="stylesheet" href="themes/theme-ncurses.css" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
   </head>
   <body data-theme="material-light">
     <script>
       (function () {
         try {
           var t = localStorage.getItem("timelineExploderTheme");
+          if (t === "ios-light" || t === "ios-dark") {
+            t = "material-light";
+            localStorage.setItem("timelineExploderTheme", t);
+          }
           if (t) {
             if (t === "light") {
               document.body.removeAttribute("data-theme");
@@ -125,12 +130,6 @@
                     <button id="themeAdxDarkMenuItem" class="menu-action" type="button" role="menuitemcheckbox" aria-checked="false">
                       ADX Dark
                     </button>
-                    <button id="themeIosLightMenuItem" class="menu-action" type="button" role="menuitemcheckbox" aria-checked="false">
-                      iOS Light
-                    </button>
-                    <button id="themeIosDarkMenuItem" class="menu-action" type="button" role="menuitemcheckbox" aria-checked="false">
-                      iOS Dark
-                    </button>
                     <button id="themeLightMenuItem" class="menu-action" type="button" role="menuitemcheckbox" aria-checked="false">
                       Classic Light
                     </button>
@@ -173,6 +172,7 @@
             <button id="copyVisibleBtn" class="tool-btn" type="button">Copy Visible</button>
             <button id="clearFiltersBtn" class="tool-btn" type="button">Clear Filters</button>
             <button id="advancedSearchToggleBtn" class="tool-btn" type="button" aria-expanded="false">Advanced Query</button>
+            <button id="columnChartToggleBtn" class="tool-btn hidden" type="button" aria-expanded="false">Column Chart</button>
           </div>
           <div class="status-wrap">
             <div class="status-line">
@@ -206,7 +206,7 @@
           <div class="help-panel-body window-body">
             <p>Timeline Exploder is a simple, web-based utility for browsing CSV, TSV, JSON, SQLite, and Excel files. It is heavily inspired from <a href="https://www.sans.org/tools/timeline-explorer" target="_blank">Eric Zimmerman's Timeline Explorer</a> and <a href="https://azure.microsoft.com/en-au/products/data-explorer" target="_blank">Azure Data Explorer</a></p>
             <p>All processing is handled on the client-site, <strong>no data is sent to any server.</strong></p>
-            <p><strong>Activity chart time zone:</strong> The selector changes displayed times only. Timestamps without a time zone are interpreted in your computer's local time zone; explicit offsets are respected. Chart intervals are aligned to the UTC epoch.</p>
+            <p><strong>Activity chart time zone:</strong> The selector changes displayed times only. Timestamps without a time zone are interpreted in your computer's local time zone.</p>
             <p><strong>Activity chart legend:</strong> Hover over or focus a value to highlight its segments in the chart.</p>
             <p><strong>Keyboard shortcuts:</strong><br />
               Cmd/Ctrl+O: Open file<br />
@@ -405,13 +405,29 @@
           <div class="data-profile-activity-header">
             <h3 id="dataProfileActivityTitle">Column Chart</h3>
             <span id="dataProfileActivityWarning" class="data-profile-activity-warning hidden" role="status"></span>
+            <span id="dataProfileActivitySummary" class="data-profile-activity-summary" aria-live="polite"></span>
             <span id="dataProfileActivityZoomLabel" class="data-profile-activity-zoom-label" aria-live="polite">Drag to zoom</span>
             <button id="dataProfileActivityResetZoom" class="tool-btn find-btn hidden" type="button">Reset zoom</button>
-            <label class="data-profile-activity-control" for="dataProfileActivityField">Count by
+            <label class="data-profile-activity-control" for="dataProfileActivityField">Group by
               <select id="dataProfileActivityField"></select>
+            </label>
+            <label class="data-profile-activity-control" for="dataProfileActivityOperation">Operation
+              <select id="dataProfileActivityOperation">
+                <option value="count" selected>Count rows</option>
+                <option value="count-distinct">Count distinct</option>
+                <option value="sum">Sum</option>
+                <option value="average">Average</option>
+                <option value="minimum">Minimum</option>
+                <option value="maximum">Maximum</option>
+                <option value="median">Median</option>
+              </select>
+            </label>
+            <label class="data-profile-activity-control" for="dataProfileActivityValue">Value
+              <select id="dataProfileActivityValue" disabled></select>
             </label>
             <label class="data-profile-activity-control" for="dataProfileActivityInterval">Interval
               <select id="dataProfileActivityInterval">
+                <option value="auto" selected>Auto</option>
                 <option value="1000">1 second</option>
                 <option value="5000">5 seconds</option>
                 <option value="30000">30 seconds</option>
@@ -419,7 +435,7 @@
                 <option value="300000">5 minutes</option>
                 <option value="900000">15 minutes</option>
                 <option value="1800000">30 minutes</option>
-                <option value="3600000" selected>1 hour</option>
+                <option value="3600000">1 hour</option>
                 <option value="21600000">6 hours</option>
                 <option value="43200000">12 hours</option>
                 <option value="86400000">1 day</option>
@@ -467,13 +483,19 @@
       </section>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="themes/theme-app.js"></script>
+    <script src="js/themes.js?v=3"></script>
     <script src="js/sqlite.js"></script>
     <script src="js/xlsx.js"></script>
     <script src="js/entropy.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=4"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js?v=3").catch((error) => {
+            console.warn("Service worker registration failed:", error);
+          });
+        });
+      }
+    </script>
   </body>
 </html>

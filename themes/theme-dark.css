@@ -107,8 +107,7 @@ body[data-theme="dark"] .loading-progress-track {
 }
 
 body[data-theme="dark"] .loading-spinner,
-body[data-theme="material-dark"] .loading-spinner,
-body[data-theme="ios-dark"] .loading-spinner {
+body[data-theme="material-dark"] .loading-spinner {
   color: #6ea9ff;
 }
 
@@ -355,7 +354,6 @@ body[data-theme="dark"] .resize-handle:hover {
 
 body[data-theme="dark"] .data-table th.is-dragging,
 body[data-theme="material-dark"] .data-table th.is-dragging,
-body[data-theme="ios-dark"] .data-table th.is-dragging,
 body[data-theme="adx-dark"] .data-table th.is-dragging,
 body[data-theme="neon-party"] .data-table th.is-dragging {
   opacity: 1;
@@ -366,7 +364,6 @@ body[data-theme="neon-party"] .data-table th.is-dragging {
 
 body[data-theme="dark"] .data-table th.drop-target-left,
 body[data-theme="material-dark"] .data-table th.drop-target-left,
-body[data-theme="ios-dark"] .data-table th.drop-target-left,
 body[data-theme="neon-party"] .data-table th.drop-target-left {
   background: rgba(59, 130, 246, 0.22) !important;
   box-shadow: inset 4px 0 0 #3b82f6, inset 0 0 0 1px rgba(59, 130, 246, 0.5) !important;
@@ -374,47 +371,46 @@ body[data-theme="neon-party"] .data-table th.drop-target-left {
 
 body[data-theme="dark"] .data-table th.drop-target-right,
 body[data-theme="material-dark"] .data-table th.drop-target-right,
-body[data-theme="ios-dark"] .data-table th.drop-target-right,
 body[data-theme="neon-party"] .data-table th.drop-target-right {
   background: rgba(59, 130, 246, 0.22) !important;
   box-shadow: inset -4px 0 0 #3b82f6, inset 0 0 0 1px rgba(59, 130, 246, 0.5) !important;
 }
 
-body:is([data-theme="dark"], [data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .col-drag-ghost {
+body:is([data-theme="dark"], [data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .col-drag-ghost {
   background: #1e293b;
   border-color: #7cb4ff;
   color: #f8fafc;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(0, 0, 0, 0.3);
 }
 
-body:is([data-theme="dark"], [data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .col-drag-ghost-icon {
+body:is([data-theme="dark"], [data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .col-drag-ghost-icon {
   color: #a9cbff;
   opacity: 1;
 }
 
 
 /* Readable token colours for every dark theme that lacks its own overrides */
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-key {
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-key {
   color: #ffb68b;
 }
 
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-string {
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-string {
   color: #89c2ff;
 }
 
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-number {
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-number {
   color: #c4a3ff;
 }
 
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-boolean,
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-null {
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-boolean,
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-null {
   color: #75d9b2;
 }
 
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-url,
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-email,
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-uuid,
-body:is([data-theme="material-dark"], [data-theme="ios-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-datetime {
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-url,
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-email,
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-uuid,
+body:is([data-theme="material-dark"], [data-theme="adx-dark"], [data-theme="neon-party"]) .cell-token-datetime {
   color: #6ecfff;
 }
 

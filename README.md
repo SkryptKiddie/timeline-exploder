@@ -2,7 +2,7 @@
 
 A lightweight, browser-based CSV/JSON/SQLite/XLSX explorer for large tabular datasets. Inspired by Eric Zimmerman's Timeline Explorer and Azure Data Explorer.
 
-![Screenshot of Timeline Exploder](example.png)
+![Screenshot of Timeline Exploder](images/example.png)
 
 ## What It Does
 

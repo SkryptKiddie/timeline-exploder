@@ -138,6 +138,12 @@
   min-width: 0;
 }
 
+.data-profile-activity-summary {
+  color: var(--theme-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .data-profile-activity-warning {
   color: var(--status-warn);
   font-size: 11px;
@@ -558,6 +564,9 @@ body {
   box-shadow: var(--theme-elevation-1);
   z-index: 10;
   padding: 4px;
+  max-height: calc(100vh - 56px);
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .menu-action {
@@ -565,17 +574,32 @@ body {
   text-align: left;
   font: inherit;
   color: inherit;
+  position: relative;
   background: transparent;
   border: 1px solid transparent;
   padding: 4px 7px;
 }
 
-.menu-action[role="menuitemcheckbox"][aria-checked="true"]::before {
-  content: "\2713 ";
+.menu-action[role="menuitemcheckbox"] {
+  padding-left: 10px;
 }
 
-.menu-action[role="menuitemcheckbox"][aria-checked="false"]::before {
-  content: "   ";
+.menu-action[role="menuitemcheckbox"]::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 3px;
+  width: 3px;
+  border-radius: 999px;
+  background: transparent;
+  transform: scaleY(0.35);
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.menu-action[role="menuitemcheckbox"][aria-checked="true"]::before {
+  background: var(--theme-primary);
+  transform: scaleY(1);
 }
 
 .menu-action:hover {
@@ -609,12 +633,26 @@ body {
   box-shadow: var(--theme-elevation-1);
   z-index: 11;
   padding: 4px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  scrollbar-width: none;
   display: none;
 }
 
-.menu-submenu-item:hover > .menu-submenu,
-.menu-submenu-item:focus-within > .menu-submenu {
+.menu-submenu::-webkit-scrollbar,
+.menu-dropdown::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.menu-submenu-item.is-open > .menu-submenu {
   display: block;
+}
+
+.menu-submenu-item.is-open.menu-submenu-flip-right > .menu-submenu {
+  right: calc(100% - 1px);
+  left: auto;
 }
 
 .column-context-menu {
@@ -854,6 +892,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
+  overflow: hidden;
 }
 
 .help-overlay.hidden {
@@ -861,7 +900,11 @@ body {
 }
 
 .help-panel {
-  width: min(620px, 96vw);
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--theme-outline-strong);
   background: var(--theme-surface-alt);
   color: var(--theme-text);
@@ -872,6 +915,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 0 0 auto;
   gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--theme-outline);
@@ -907,6 +951,9 @@ body:not([data-theme="windows-xp"]) .help-close-btn::before {
 }
 
 .help-panel-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px;
 }
 
@@ -938,6 +985,7 @@ body:not([data-theme="windows-xp"]) .help-close-btn::before {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  font-family: inherit;
 }
 
 .entropy-toolbar {
@@ -962,8 +1010,9 @@ body:not([data-theme="windows-xp"]) .help-close-btn::before {
   margin-left: 4px;
   padding: 2px 8px;
   border: 1px solid var(--win-border);
-  background: #ffffff;
-  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  background: var(--theme-surface-alt);
+  color: var(--win-text);
+  font-family: inherit;
   font-weight: 350;
   font-size: 12px;
 }
@@ -971,7 +1020,7 @@ body:not([data-theme="windows-xp"]) .help-close-btn::before {
 .entropy-heatmap {
   min-height: 18px;
   border: 1px solid var(--win-border);
-  background: #ffffff;
+  background: var(--theme-surface-alt);
   display: flex;
   align-items: stretch;
   overflow: hidden;
@@ -1008,7 +1057,7 @@ body:not([data-theme="windows-xp"]) .help-close-btn::before {
 
 .entropy-detail {
   margin-left: auto;
-  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-family: inherit;
   font-weight: 350;
 }
 
@@ -2210,6 +2259,15 @@ body:not([data-theme="windows-xp"]) .help-close-btn::before {
 }
 
 @media (max-width: 800px) {
+  .help-overlay {
+    padding: 12px;
+  }
+
+  .help-panel {
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+  }
+
   .controls {
     flex-direction: column;
     align-items: flex-start;

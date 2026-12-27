@@ -117,6 +117,16 @@ body[data-theme="cyberpunk"] .field-context-menu {
     0 18px 36px rgba(0, 0, 0, 0.55);
 }
 
+body[data-theme="cyberpunk"] .menu-dropdown,
+body[data-theme="cyberpunk"] .menu-submenu {
+  scrollbar-width: none;
+}
+
+body[data-theme="cyberpunk"] .menu-dropdown::-webkit-scrollbar,
+body[data-theme="cyberpunk"] .menu-submenu::-webkit-scrollbar {
+  display: none;
+}
+
 body[data-theme="cyberpunk"] .menu-action,
 body[data-theme="cyberpunk"] .context-menu-item {
   color: #f2eef0;

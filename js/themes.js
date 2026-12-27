@@ -1,6 +1,6 @@
 const THEME_STORAGE_KEY = "timelineExploderTheme";
 const DEFAULT_THEME = "material-light";
-const SUPPORTED_THEMES = new Set(["light", "dark", "material-light", "material-dark", "ios-light", "ios-dark", "adx-light", "adx-dark", "cyberpunk", "windows-xp", "strawberry-pink", "ncurses-light", "ncurses-dark"]);
+const SUPPORTED_THEMES = new Set(["light", "dark", "material-light", "material-dark", "adx-light", "adx-dark", "cyberpunk", "windows-xp", "strawberry-pink", "ncurses-light", "ncurses-dark"]);
 const THEME_LABELS = {
   "material-light": "Material Light",
   "material-dark": "Material Dark",
@@ -8,8 +8,6 @@ const THEME_LABELS = {
   dark: "Classic Dark",
   "adx-light": "ADX Light",
   "adx-dark": "ADX Dark",
-  "ios-light": "iOS Light",
-  "ios-dark": "iOS Dark",
   "cyberpunk": "Cyberpunk",
   "windows-xp": "Windows XP",
   "strawberry-pink": "Strawberry Pink",
@@ -24,8 +22,6 @@ const THEME_MENU_ITEMS = {
   "material-dark": document.getElementById("themeMaterialDarkMenuItem"),
   "adx-light": document.getElementById("themeAdxLightMenuItem"),
   "adx-dark": document.getElementById("themeAdxDarkMenuItem"),
-  "ios-light": document.getElementById("themeIosLightMenuItem"),
-  "ios-dark": document.getElementById("themeIosDarkMenuItem"),
   "cyberpunk": document.getElementById("themeCyberpunkMenuItem"),
   "windows-xp": document.getElementById("themeWindowsXpMenuItem"),
   "strawberry-pink": document.getElementById("themeStrawberryPinkMenuItem"),
@@ -59,7 +55,9 @@ function syncMenuCheckboxStates() {
   focusCellMenuItem.setAttribute("aria-checked", state.focusCell ? "true" : "false");
   lineNumberVisibleMenuItem.setAttribute("aria-checked", state.showRowNumbers ? "true" : "false");
   Object.entries(THEME_MENU_ITEMS).forEach(([themeName, menuItem]) => {
-    menuItem.setAttribute("aria-checked", state.theme === themeName ? "true" : "false");
+    if (menuItem) {
+      menuItem.setAttribute("aria-checked", state.theme === themeName ? "true" : "false");
+    }
   });
   hideEmptyColsMenuItem.setAttribute("aria-checked", state.hideEmptyCols ? "true" : "false");
   virtualizedRenderMenuItem.setAttribute("aria-checked", state.virtualizedRendering ? "true" : "false");
@@ -105,6 +103,12 @@ function loadThemePreference() {
       return;
     }
 
+    if (storedTheme === "ios-light" || storedTheme === "ios-dark") {
+      state.theme = "material-light";
+      persistThemePreference(DEFAULT_THEME);
+      return;
+    }
+
     if (SUPPORTED_THEMES.has(storedTheme)) {
       state.theme = storedTheme;
       return;
@@ -126,8 +130,10 @@ function persistThemePreference(theme) {
 }
 
 Object.entries(THEME_MENU_ITEMS).forEach(([themeName, menuItem]) => {
-  menuItem.addEventListener("click", () => {
-    closeAllMenus();
-    setTheme(themeName);
-  });
+  if (menuItem) {
+    menuItem.addEventListener("click", () => {
+      closeAllMenus();
+      setTheme(themeName);
+    });
+  }
 });

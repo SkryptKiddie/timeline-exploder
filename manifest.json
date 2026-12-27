@@ -1,0 +1,25 @@
+{
+  "lang": "en-au",
+  "name": "Timeline Exploder",
+  "short_name": "Timeline Exploder",
+  "description": "Timeline Exploder is a simple, web-based utility for browsing CSV, TSV, JSON, SQLite, and Excel files. It is heavily inspired from Eric Zimmerman's Timeline Explorer and Azure Data Explorer",
+  "start_url": "./",
+  "background_color": "#111827",
+  "theme_color": "#4ADE80",
+  "orientation": "any",
+  "display": "standalone",
+  "icons": [
+        {
+            "src": "./images/timeline-exploder-150px.png",
+            "sizes": "150x150"
+        },
+        {
+            "src": "./images/timeline-exploder-512px.png",
+            "sizes": "512x512"
+        },
+        {
+            "src": "./images/timeline-exploder-1000px.png",
+            "sizes": "1000x1000"
+        }
+  ]
+}
